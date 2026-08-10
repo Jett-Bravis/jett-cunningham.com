@@ -37,3 +37,16 @@ The `has-photo` class hides the placeholder label. Rebuild afterwards.
 
 IBM Plex Sans, IBM Plex Sans Condensed and IBM Plex Mono, by IBM.
 Licensed under the SIL Open Font License 1.1 — https://github.com/IBM/plex/blob/master/LICENSE.txt
+
+## Deployment
+
+Hosted on **Cloudflare Pages**, connected to this GitHub repo. Any push to `main`
+redeploys automatically — there is no manual deploy step.
+
+- Live: https://jett-cunningham.com
+- DNS: Cloudflare (zone `jett-cunningham.com`), record managed by Pages
+- `CNAME` is a leftover from the GitHub Pages route. Inert under Cloudflare Pages; harmless.
+
+```bash
+python3 build.py && git add -A && git commit -m "Update site" && git push
+```
