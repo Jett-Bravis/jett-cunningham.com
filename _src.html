@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jett Cunningham — Hardware Product &amp; Production</title>
+<meta name="description" content="Jett Cunningham — I take security hardware from schematic to a shipped unit to a live site. Founder at Bravis Intelligence, co-founder at Cuvoe. Capalaba, Queensland.">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://jett-cunningham.com/">
+<meta property="og:url" content="https://jett-cunningham.com/">
+<meta property="og:site_name" content="Jett Cunningham">
+<meta property="og:title" content="Jett Cunningham">
+<meta property="og:description" content="Hardware product and production. Schematic to shipped unit to live site.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/*__FONTS__*/
+
+/* ============================================================
+   SPEC SHEET
+   Reference: a printed technical datasheet, not a dark portfolio.
+   Two spot inks (violet from the Bravis brand, rust for structure)
+   on a warm aubergine ground, with bone ink rather than a cold
+   white. Committed dark theme — deliberate, not an omission.
+
+   All text/ground pairs verified against WCAG AA (4.5:1) on both
+   --ground and --raise. See the contrast table in the README note.
+   ============================================================ */
+:root {
+  --ground:  #17121D;
+  --well:    #100C15;
+  --raise:   #221A2B;
+  --rule:    #372C44;
+  --rule-hi: #4C3D5E;
+
+  --ink:     #F1E8DC;   /* 15.18:1 */
+  --ink-2:   #ADA0B4;   /*  7.42:1 */
+  --ink-3:   #968AA0;   /*  5.65:1 ground / 5.15:1 raise */
+
+  --violet:  #A96FEE;   /*  5.43:1 ground / 4.95:1 raise */
+  --violet-d:#6829AF;   /*  8.32:1 with white on top */
+  --rust:    #C9713C;   /*  5.18:1 */
+
+  --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --pad: clamp(1.25rem, 4.5vw, 3.5rem);
+  --measure: 60ch;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1, h2, h3 { margin: 0; font-family: var(--cond); font-weight: 700; line-height: 1.03; letter-spacing: -0.015em; text-wrap: balance; }
+p, ul { margin: 0; }
+a { color: inherit; cursor: pointer; }
+:where(a, button):focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+
+/* ============================================================
+   FRAME — drawing border with registration ticks
+   ============================================================ */
+.frame { max-width: 82rem; margin: 0 auto; border-inline: 1px solid var(--rule); position: relative; }
+.frame::before, .frame::after {
+  content: ""; position: absolute; width: 9px; height: 9px;
+  border: 1px solid var(--rust); opacity: 0.75; top: -1px;
+}
+.frame::before { left: -5px; border-right: 0; border-bottom: 0; }
+.frame::after  { right: -5px; border-left: 0; border-bottom: 0; }
+@media (max-width: 47.99rem) {
+  .frame { border-inline: 0; }
+  .frame::before, .frame::after { display: none; }
+}
+
+/* ============================================================
+   LAYOUT — sticky identity rail + ragged content column
+   ============================================================ */
+@media (min-width: 62rem) {
+  .sheet { display: grid; grid-template-columns: 15rem 1fr; align-items: start; }
+  .rail {
+    position: sticky; top: 0; height: 100vh;
+    padding: var(--pad) 1.5rem var(--pad) var(--pad);
+    border-right: 1px solid var(--rule);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+}
+@media (max-width: 61.99rem) {
+  .rail { padding: var(--pad) var(--pad) 0; }
+  .rail-nav, .rail-foot { display: none; }
+}
+
+.rail-mark { font-family: var(--cond); font-weight: 700; font-size: 1.0625rem; line-height: 1.2; }
+.rail-mark span { display: block; font-family: var(--mono); font-weight: 400; font-size: 0.6875rem; color: var(--rust); margin-top: 0.35rem; }
+
+.rail-nav { display: flex; flex-direction: column; gap: 0.15rem; margin-block: 2rem; }
+.rail-nav a {
+  font-family: var(--mono); font-size: 0.75rem; color: var(--ink-3);
+  text-decoration: none; padding: 0.34rem 0;
+  border-bottom: 1px solid transparent;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+.rail-nav a:hover { color: var(--ink); border-color: var(--rule-hi); }
+.rail-foot { font-family: var(--mono); font-size: 0.6875rem; color: var(--ink-3); line-height: 1.7; }
+
+.body-col { min-width: 0; }
+
+/* ============================================================
+   SECTION MASTHEADS
+   ============================================================ */
+.block { padding: clamp(3rem, 7vw, 5.5rem) var(--pad); border-top: 1px solid var(--rule); }
+
+.masthead {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1rem 2rem; flex-wrap: wrap;
+  padding-bottom: 0.7rem; border-bottom: 2px solid var(--rust); margin-bottom: 2.25rem;
+}
+.masthead h2 { font-size: clamp(1.5rem, 1.1rem + 1.9vw, 2.25rem); }
+.masthead .ref { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-3); }
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero { padding: clamp(3.5rem, 9vw, 7rem) var(--pad) clamp(3rem, 7vw, 5rem); }
+.hero-name { font-size: clamp(3rem, 1.4rem + 8.4vw, 7.5rem); letter-spacing: -0.035em; line-height: 0.92; }
+.hero-rule { height: 1px; background: var(--rule); margin: 1.75rem 0 1.5rem; }
+
+.hero-grid { display: grid; gap: 2rem 3rem; }
+@media (min-width: 46rem) { .hero-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
+
+.hero-statement {
+  font-family: var(--cond); font-weight: 600;
+  font-size: clamp(1.375rem, 1.05rem + 1.5vw, 2rem);
+  line-height: 1.18; max-width: 22ch;
+}
+.hero-statement b { color: var(--rust); font-weight: 600; }
+.hero-note { color: var(--ink-2); font-size: 0.9375rem; max-width: 42ch; }
+
+.dl { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1.25rem; font-size: 0.875rem; align-items: baseline; }
+.dl dt { font-family: var(--mono); font-size: 0.6875rem; color: var(--ink-3); white-space: nowrap; }
+.dl dd { margin: 0; }
+.dl dd a { text-decoration-color: var(--rule-hi); text-underline-offset: 3px; transition: text-decoration-color 160ms ease; }
+.dl dd a:hover { text-decoration-color: var(--violet); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2.25rem; }
+.act {
+  font-family: var(--mono); font-size: 0.8125rem; text-decoration: none;
+  padding: 0.7rem 1.15rem; border: 1px solid var(--rule-hi);
+  transition: background 180ms ease, border-color 180ms ease;
+}
+.act:hover { border-color: var(--violet); background: rgba(169, 111, 238, 0.12); }
+.act-key { background: var(--violet-d); border-color: var(--violet-d); color: #fff; }
+.act-key:hover { background: var(--violet); border-color: var(--violet); color: #17121D; }
+
+/* ============================================================
+   NOW — what I'm actually doing, first person
+   ============================================================ */
+.now { display: flex; flex-direction: column; }
+.now-item {
+  display: grid; gap: 0.3rem 2rem;
+  padding: 1.15rem 0; border-bottom: 1px solid var(--rule);
+}
+.now-item:first-child { border-top: 1px solid var(--rule); }
+@media (min-width: 46rem) { .now-item { grid-template-columns: 9rem 1fr; align-items: baseline; } }
+.now-item dt { font-family: var(--mono); font-size: 0.6875rem; color: var(--rust); }
+.now-item dd { margin: 0; max-width: var(--measure); }
+.now-item dd small { display: block; color: var(--ink-3); font-size: 0.8125rem; margin-top: 0.15rem; }
+
+/* ============================================================
+   WORK — staggered, not an equal grid
+   ============================================================ */
+.works { display: flex; flex-direction: column; gap: 2.5rem; }
+.work { display: grid; gap: 1.1rem 2.5rem; }
+@media (min-width: 52rem) {
+  .work { grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); align-items: start; }
+  .work:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); }
+  .work:nth-child(even) .plate { order: 2; }
+}
+.plate {
+  aspect-ratio: 3 / 2; background: var(--well);
+  background-size: cover; background-position: center;
+  border: 1px solid var(--rule); display: grid; place-items: center;
+}
+.plate span { font-family: var(--mono); font-size: 0.6875rem; color: var(--ink-3); }
+.plate.has-photo span { display: none; }
+.work-copy { display: flex; flex-direction: column; gap: 0.55rem; }
+.work-copy h3 { font-size: 1.25rem; }
+.work-copy p { color: var(--ink-2); font-size: 0.9375rem; max-width: var(--measure); }
+.work-tags { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-3); margin-top: 0.2rem; }
+
+/* ============================================================
+   VENTURES
+   ============================================================ */
+.venture {
+  display: grid; gap: 0.8rem 2.5rem;
+  padding: 1.75rem 0; border-bottom: 1px solid var(--rule);
+  text-decoration: none; transition: background 180ms ease;
+}
+.venture:first-of-type { border-top: 1px solid var(--rule); }
+@media (min-width: 52rem) {
+  .venture { grid-template-columns: 12rem 1fr auto; align-items: start; padding-inline: 0.9rem; }
+  .venture:hover { background: var(--raise); }
+}
+.venture-id { display: flex; flex-direction: column; gap: 0.3rem; }
+.venture-id strong { font-family: var(--cond); font-size: 1.1875rem; font-weight: 700; }
+.venture-id span { font-family: var(--mono); font-size: 0.6875rem; color: var(--ink-3); }
+.venture-copy { max-width: var(--measure); display: flex; flex-direction: column; gap: 0.45rem; }
+.venture-line { font-family: var(--cond); font-weight: 600; font-size: 1.0625rem; color: var(--rust); }
+.venture-copy p { font-size: 0.9375rem; color: var(--ink-2); }
+.units { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-3); margin-top: 0.2rem; }
+.venture-go { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-3); white-space: nowrap; transition: color 160ms ease; }
+.venture:hover .venture-go { color: var(--violet); }
+
+/* ============================================================
+   PRINCIPLES — the most personal section, so give it room
+   ============================================================ */
+.principles { display: grid; gap: 1px; background: var(--rule); border-block: 1px solid var(--rule); }
+@media (min-width: 58rem) { .principles { grid-template-columns: 1fr 1fr; } }
+.principle { background: var(--ground); padding: 1.9rem 1.5rem 2rem 0; display: flex; flex-direction: column; gap: 0.65rem; }
+@media (min-width: 58rem) { .principle { padding-inline: 1.5rem; } }
+.principle h3 { font-size: 1.1875rem; max-width: 20ch; }
+.principle p { color: var(--ink-2); font-size: 0.9375rem; }
+
+/* ============================================================
+   CONTACT + FOOT
+   ============================================================ */
+.mailto {
+  display: inline-block; font-family: var(--cond); font-weight: 700;
+  font-size: clamp(1.5rem, 0.9rem + 3vw, 3rem); letter-spacing: -0.025em;
+  text-decoration: none; border-bottom: 3px solid var(--violet-d);
+  padding-bottom: 0.1em; word-break: break-word;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+.mailto:hover { color: var(--violet); border-color: var(--violet); }
+
+.foot {
+  padding: 1.6rem var(--pad) 2.5rem; border-top: 1px solid var(--rule);
+  display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between;
+  font-family: var(--mono); font-size: 0.6875rem; color: var(--ink-3);
+}
+
+/* ============================================================
+   MOTION — one quiet reveal, nothing ambient
+   ============================================================ */
+.rise { opacity: 0; transform: translateY(10px); }
+.rise.in { opacity: 1; transform: none; transition: opacity 380ms ease, transform 380ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .rise.in { opacity: 1; transform: none; transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+<div class="sheet">
+
+  <aside class="rail">
+    <div class="rail-mark">
+      Jett Cunningham
+      <span>Capalaba QLD / AU</span>
+    </div>
+    <nav class="rail-nav" aria-label="Sections">
+      <a href="#now">Now</a>
+      <a href="#work">Work</a>
+      <a href="#ventures">Ventures</a>
+      <a href="#how">How I work</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="rail-foot">Hardware product<br>&amp; production</div>
+  </aside>
+
+  <main class="body-col">
+
+    <!-- ============================ HERO ============================ -->
+    <header class="hero">
+      <h1 class="hero-name">Jett<br>Cunningham</h1>
+      <div class="hero-rule"></div>
+      <div class="hero-grid">
+        <div>
+          <p class="hero-statement">I take security hardware from schematic to a shipped unit to a live site that has to work at <b>3am</b>.</p>
+          <div class="actions">
+            <a class="act act-key" href="mailto:jett.c@bravis.com.au">Get in touch</a>
+            <a class="act" href="#now">What I'm working on</a>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          <p class="hero-note">Product and production for a hardware company, an AI operations venture, and a security integration business that has been running for twenty years. Mostly I'm interested in the gap between something that works on a bench and something a stranger can install on a Tuesday.</p>
+          <dl class="dl">
+            <dt>Based</dt><dd>Capalaba, Queensland</dd>
+            <dt>Sectors</dt><dd>Health, corrections, industrial, government</dd>
+            <dt>Email</dt><dd><a href="mailto:jett.c@bravis.com.au">jett.c@bravis.com.au</a></dd>
+          </dl>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================= NOW ============================= -->
+    <section class="block" id="now">
+      <div class="masthead">
+        <h2>What I'm working on</h2>
+        <span class="ref">Updated August 2026</span>
+      </div>
+      <dl class="now rise">
+        <div class="now-item">
+          <dt>Rollout</dt>
+          <dd>Turning a five-unit hospital duress pilot into a full-campus rollout.
+            <small>The pilot was never the point — it's the proof that the manufacturing holds up.</small></dd>
+        </div>
+        <div class="now-item">
+          <dt>Manufacture</dt>
+          <dd>Getting the key-management product out of trials and into repeatable production.
+            <small>Serial-level traceability from the factory floor to the site.</small></dd>
+        </div>
+        <div class="now-item">
+          <dt>Gate</dt>
+          <dd>Ten sites live before we go hard on sales.
+            <small>A deliberate confidence gate. Demand isn't the constraint; reliability at volume is.</small></dd>
+        </div>
+        <div class="now-item">
+          <dt>Building</dt>
+          <dd>Cuvoe, with Nina — wiring a team's own knowledge into the AI tools they already use.
+            <small>Built it for our business first, then found other people had the same problem.</small></dd>
+        </div>
+        <div class="now-item">
+          <dt>Off the clock</dt>
+          <dd>Training, travel, and reading more about investing than I currently act on.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- ============================ WORK ============================ -->
+    <section class="block" id="work">
+      <div class="masthead">
+        <h2>Selected work</h2>
+        <span class="ref">Deployments, not case studies</span>
+      </div>
+      <div class="works rise">
+        <article class="work">
+          <div class="plate"><span>duress / hospital</span></div>
+          <div class="work-copy">
+            <h3>Hospital duress network</h3>
+            <p>Paid pilot across a major Queensland hospital network — wireless duress where running cable through a live ward isn't an option. Scoped for full-campus rollout.</p>
+            <p class="work-tags">Health · Pilot → rollout</p>
+          </div>
+        </article>
+        <article class="work">
+          <div class="plate"><span>perimeter / industrial</span></div>
+          <div class="work-copy">
+            <h3>Industrial perimeter monitoring</h3>
+            <p>Gate and perimeter state on a site where standard sensors fail — misaligned gates, chain padlocks, no cable path. Installed and reporting.</p>
+            <p class="work-tags">Industrial · Installed</p>
+          </div>
+        </article>
+        <article class="work">
+          <div class="plate"><span>tender / corrections</span></div>
+          <div class="work-copy">
+            <h3>Corrections facility tender</h3>
+            <p>Retrofit over the existing cabling rather than a rip-and-replace — the reason the numbers work at all. Early scoping and technical response.</p>
+            <p class="work-tags">Government · Scoping</p>
+          </div>
+        </article>
+        <article class="work">
+          <div class="plate"><span>key control / trials</span></div>
+          <div class="work-copy">
+            <h3>Key management trials</h3>
+            <p>Multi-site trials of the key safe, including an attended-mode flow for high-security facilities. Manufacturing ramp running in parallel.</p>
+            <p class="work-tags">Security · In trials</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================== VENTURES ========================== -->
+    <section class="block" id="ventures">
+      <div class="masthead">
+        <h2>Ventures</h2>
+        <span class="ref">Three businesses, one thread</span>
+      </div>
+      <div class="rise">
+        <a class="venture" href="https://bravisintel.com">
+          <span class="venture-id"><strong>Bravis Intelligence</strong><span>bravisintel.com</span></span>
+          <span class="venture-copy">
+            <span class="venture-line">Make security intelligent.</span>
+            <p>Unified site awareness and industrial security. The hardware arm — where the integrator becomes a manufacturer. I run product and production: what gets built, what gets cut, and how it gets made at volume.</p>
+            <span class="units">B-LINK · B-KEY · B-LINK DEFENDER · B-TAG · B-PASS · SGS</span>
+          </span>
+          <span class="venture-go">Visit ↗</span>
+        </a>
+
+        <a class="venture" href="https://cuvoe.com">
+          <span class="venture-id"><strong>Cuvoe</strong><span>cuvoe.com</span></span>
+          <span class="venture-copy">
+            <span class="venture-line">We make your AI know you.</span>
+            <p>Meetings, documents, decisions and expertise wired into the AI tools a team already uses. No new platform, no new way of working — just answers that carry your context and cite where they came from. Co-founded with Nina.</p>
+          </span>
+          <span class="venture-go">Visit ↗</span>
+        </a>
+
+        <a class="venture" href="https://bravis.com.au">
+          <span class="venture-id"><strong>Bravis Security</strong><span>bravis.com.au</span></span>
+          <span class="venture-copy">
+            <span class="venture-line">Intelligence installed.</span>
+            <p>South East Queensland's commercial and industrial security integrator, across mining, government, corrections, education and critical infrastructure. The parent business and the proving ground — everything I build gets installed by people who have to live with it.</p>
+          </span>
+          <span class="venture-go">Visit ↗</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- =========================== HOW I WORK =========================== -->
+    <section class="block" id="how">
+      <div class="masthead">
+        <h2>How I work</h2>
+        <span class="ref">Opinions I've had to pay for</span>
+      </div>
+      <div class="principles rise">
+        <div class="principle">
+          <h3>Ugly prototypes, in the field, on day one.</h3>
+          <p>The constraint on shipping isn't engineering hours — it's calendar time spent proving reliability. A finished product still needs months in the field before anyone will buy a thousand of them. So concepts go out raw: wrong enclosure, oversized battery, rough firmware. The clock starts immediately instead of after the industrial design is signed off.</p>
+        </div>
+        <div class="principle">
+          <h3>Sales are the filter, not the roadmap.</h3>
+          <p>Ten raw concepts go out. The sales team reports which one customers actually react to. Only that one earns refinement. It is much cheaper to be wrong ten times in a plastic box than once in tooling.</p>
+        </div>
+        <div class="principle">
+          <h3>Products over services.</h3>
+          <p>A services business trades hours for money and stops the day you do. The product division exists to outgrow the integration business that funds it. The blocker was never demand — it's confidence in manufacturing at volume, which is where most of my week goes.</p>
+        </div>
+        <div class="principle">
+          <h3>If it routes through me, that's the bug.</h3>
+          <p>I'm the bottleneck in my own business, and I track it deliberately: what came through me, and how much of it someone else could have done. Every runbook I write is trying to make the second number bigger.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================== CONTACT ========================== -->
+    <section class="block" id="contact">
+      <div class="masthead">
+        <h2>Get in touch</h2>
+        <span class="ref">Pilots · integration · distribution</span>
+      </div>
+      <p style="color: var(--ink-2); max-width: 46ch; margin-bottom: 1.75rem;">If you're running a site where the security system stops at the wall, or you want to talk distribution — email is the fastest way to reach me.</p>
+      <a class="mailto" href="mailto:jett.c@bravis.com.au">jett.c@bravis.com.au</a>
+    </section>
+
+    <div class="foot">
+      <span>Jett Cunningham</span>
+      <span>Capalaba QLD, Australia</span>
+    </div>
+
+  </main>
+</div>
+</div>
+
+<script>
+(function () {
+  var targets = document.querySelectorAll('.rise');
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+    targets.forEach(function (el) { el.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { rootMargin: '0px 0px -10% 0px', threshold: 0.05 });
+  targets.forEach(function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
