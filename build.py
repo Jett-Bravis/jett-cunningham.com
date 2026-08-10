@@ -1,30 +1,35 @@
 #!/usr/bin/env python3
-"""Inline the Plex faces into index.html and emit the artifact-ready body copy."""
-import os, re, sys
+"""Inline the Plex faces into index.html and emit the artifact-ready body copy.
 
-SCRATCH = os.path.dirname(os.path.abspath(__file__))
-SITE = os.path.join(SCRATCH, "_src.html")
-DIST = os.path.join(SCRATCH, "index.html")
-ART = "/private/tmp/claude-501/-Users-jettcunningham-obsidian-vault/5dba95c7-95c3-40f9-95d6-ad4a5a1f791c/scratchpad/jett-site.html"
+Optionally enforces a local blocklist: put one term per line in `.blocklist`
+(gitignored, so the terms themselves are never published) and the build will
+refuse to produce index.html if any appear in the output.
+"""
+import os, sys
 
-src = open(SITE).read()
-fonts = open(os.path.join(SCRATCH, "fonts.css")).read()
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "_src.html")
+DIST = os.path.join(HERE, "index.html")
+
+src = open(SRC).read()
+fonts = open(os.path.join(HERE, "fonts.css")).read()
 
 if "/*__FONTS__*/" not in src:
-    sys.exit("marker missing — index.html already built?")
+    sys.exit("marker missing in _src.html — did you edit index.html by mistake?")
 
 full = src.replace("/*__FONTS__*/", fonts)
+
+blocklist = os.path.join(HERE, ".blocklist")
+if os.path.exists(blocklist):
+    terms = [t.strip() for t in open(blocklist) if t.strip() and not t.startswith("#")]
+    body = full.replace(fonts, "")          # ignore base64 font payload
+    found = [t for t in terms if t.lower() in body.lower()]
+    if found:
+        sys.exit(f"blocked term(s) present in output: {len(found)} — see .blocklist")
+    print(f"blocklist: {len(terms)} term(s) checked, none present")
+
+if full.count("@font-face") != 5:
+    sys.exit("expected 5 inlined faces")
+
 open(DIST, "w").write(full)
-
-# Artifact wants page content only: no doctype/html/head/body wrappers.
-body = "<title>Jett Cunningham — Hardware Product, Bravis Intelligence</title>\n" \
-       + full[full.index("<style>"):full.index("</body>")]
-open(ART, "w").write(body)
-
-for bad in ("LoRa", "433", "900MHz"):
-    assert bad not in full, f"leaked: {bad}"
-assert full.count("@font-face") == 5, "expected 5 inlined faces"
-
-print(f"dist   {os.path.getsize(DIST)//1024}KB  {DIST}")
-print(f"artifact {os.path.getsize(ART)//1024}KB  {ART}")
-print("clean — no radio tech, 5 faces inlined")
+print(f"built  {os.path.getsize(DIST)//1024}KB  {DIST}")
