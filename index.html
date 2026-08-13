@@ -206,23 +206,21 @@ section.tinted { background: var(--tint); border-top-color: var(--rule-2); }
 .js .gate i { transform: scale(.4); }
 .js .reveal.in .gate i { transform: scale(1); }
 
-/* ---------- Work ---------- */
-.work { padding-block: 2rem; border-bottom: 1px solid var(--rule); }
+/* ---------- Work: photo beside copy, photo keeps its own aspect ---------- */
+.work { padding-block: 2rem; border-bottom: 1px solid var(--rule); display: grid; gap: 1.1rem 1.75rem; }
 .work:first-child { padding-top: 0; }
 .work:last-child { border-bottom: 0; padding-bottom: 0; }
-.plate-wrap { border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--rule-2); }
-.plate {
-  aspect-ratio: 16 / 9; background: var(--tint);
-  background-size: cover; background-position: center;
-  display: grid; place-items: center;
-  transition: clip-path 1s var(--ease), transform 500ms var(--ease);
-}
-.js .plate { clip-path: inset(0 100% 0 0); }
-.js .reveal.in .plate { clip-path: inset(0 0 0 0); }
-.plate-wrap:hover .plate { transform: scale(1.02); }
-.plate span { font-family: var(--mono); font-size: .75rem; color: var(--muted); }
-.plate.has-photo span { display: none; }
-.work h3 { margin-top: 1.1rem; font-size: 1.1875rem; }
+@media (min-width: 46rem) { .work { grid-template-columns: 15rem minmax(0,1fr); align-items: start; } }
+
+.shot { margin: 0; max-width: 15rem; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--rule-2); background: var(--tint); }
+.shot img { display: block; width: 100%; height: auto; transition: clip-path 1s var(--ease), transform 600ms var(--ease); }
+.js .shot img { clip-path: inset(0 100% 0 0); }
+.js .reveal.in .shot img { clip-path: inset(0 0 0 0); }
+.shot:hover img { transform: scale(1.03); }
+
+.plate { aspect-ratio: 3 / 4; max-width: 15rem; background: var(--tint); border: 1px dashed var(--rule-2); border-radius: var(--r-lg); display: grid; place-items: center; }
+.plate span { font-family: var(--mono); font-size: .75rem; color: var(--muted); text-align: center; padding: .5rem; }
+.work h3 { font-size: 1.1875rem; }
 .work p { margin-top: .5rem; color: var(--muted); font-size: .9375rem; }
 .work .tags { margin-top: .7rem; font-family: var(--mono); font-size: .75rem; color: var(--accent); }
 
@@ -344,28 +342,28 @@ footer .col { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; justify-content
     </div>
     <div class="reveal">
       <article class="work" style="--i:0">
-        <div class="plate-wrap"><div class="plate"><span>duress / hospital</span></div></div>
-        <h3>Hospital duress network</h3>
-        <p>Paid pilot across a major Queensland hospital network — wireless duress where running cable through a live ward isn't an option. Scoped for full-campus rollout.</p>
-        <p class="tags">Health · Pilot → rollout</p>
+        <figure class="shot"><img src="images/duress-pole.jpg" width="747" height="1000" loading="lazy" decoding="async" alt="A white duress alarm pole with a blue LED beacon head, installed on a footpath beside a commercial building."></figure>
+        <div>
+          <h3>Hospital duress network</h3>
+          <p>Paid pilot across a major Queensland hospital network — wireless duress where running cable through a live ward isn't an option. Scoped for full-campus rollout.</p>
+          <p class="tags">Health · Pilot → rollout</p>
+        </div>
       </article>
       <article class="work" style="--i:1">
-        <div class="plate-wrap"><div class="plate"><span>perimeter / industrial</span></div></div>
-        <h3>Industrial perimeter monitoring</h3>
-        <p>Gate and perimeter state on a site where standard sensors fail — misaligned gates, chain padlocks, no cable path. Installed and reporting.</p>
-        <p class="tags">Industrial · Installed</p>
+        <div class="plate"><span>photo to come</span></div>
+        <div>
+          <h3>Industrial perimeter monitoring</h3>
+          <p>Gate and perimeter state on a site where standard sensors fail — misaligned gates, chain padlocks, no cable path. Installed and reporting.</p>
+          <p class="tags">Industrial · Installed</p>
+        </div>
       </article>
       <article class="work" style="--i:2">
-        <div class="plate-wrap"><div class="plate"><span>tender / corrections</span></div></div>
-        <h3>Corrections facility tender</h3>
-        <p>Retrofit over the existing cabling rather than a rip-and-replace — the reason the numbers work at all. Early scoping and technical response.</p>
-        <p class="tags">Government · Scoping</p>
-      </article>
-      <article class="work" style="--i:3">
-        <div class="plate-wrap"><div class="plate"><span>key control / trials</span></div></div>
-        <h3>Key management trials</h3>
-        <p>Multi-site trials of the key safe, including an attended-mode flow for high-security facilities. Manufacturing ramp running in parallel.</p>
-        <p class="tags">Security · In trials</p>
+        <figure class="shot"><img src="images/key-safe.jpg" width="1000" height="807" loading="lazy" decoding="async" alt="Two black wall-mounted key safes with keypad entry, sitting on a stone counter."></figure>
+        <div>
+          <h3>Key management trials</h3>
+          <p>Multi-site trials of the key safe, including an attended-mode flow for high-security facilities. Manufacturing ramp running in parallel.</p>
+          <p class="tags">Security · In trials</p>
+        </div>
       </article>
     </div>
   </div>
