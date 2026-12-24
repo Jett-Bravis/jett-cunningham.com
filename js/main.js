@@ -33,16 +33,20 @@
     if (i < LAST) { v.st.group.position.set(Math.sin(ang(i)) * RING, 0, Math.cos(ang(i)) * RING); v.st.group.rotation.y = ang(i); scene.add(v.st.group); }
   });
 
-  let vw = 1, vh = 1, wide = true;
+  let vw = 1, vh = 1, wide = true, room = .6;
   function size() {
     vw = innerWidth; vh = innerHeight; wide = vw > 820;
     renderer.setPixelRatio(dpr); renderer.setSize(vw, vh, false); camera.aspect = vw / vh;
     const tan = Math.tan(camera.fov * Math.PI / 360);
+    // the gap between the text column and the section dots: squarer windows leave the scene less of it
+    const left = clamp(vw * .045, 20, 72) + Math.min(400, vw * .36) + 24, right = vw - 56;
+    room = Math.min(.6, (right - left) / vw);
+    const mid = Math.max(.145, (left + right) / 2 / vw - .5);
     VIEWS.forEach((v, i) => {
-      const free = v.sx && wide ? .6 : 1, tall = wide ? (v.sx ? .92 : vh < 760 ? .54 : .64) : .56, d = V3().subVectors(v.P, v.Tg);
+      const free = v.sx && wide ? room : 1, tall = wide ? (v.sx ? .92 : vh < 760 ? .54 : .64) : .56, d = V3().subVectors(v.P, v.Tg);
       const need = Math.max(v.w / (2 * tan * camera.aspect * free), v.h / (2 * tan * tall));
       v.C = d.setLength(need).add(v.Tg);
-      v.ox = v.sx && wide ? .145 : 0; v.oy = wide ? (v.sx ? 0 : vh < 760 ? -.21 : v.sy) : -.17;
+      v.ox = v.sx && wide ? mid : 0; v.oy = wide ? (v.sx ? 0 : vh < 760 ? -.21 : v.sy) : -.17;
     });
   }
   addEventListener('resize', size); size();
@@ -158,7 +162,7 @@
     cp.lerpVectors(a.C, b.C, k); ct.lerpVectors(a.Tg, b.Tg, k);
     // a scene can pull the camera in on a detail
     const fo = VIEWS[active].st.focus && VIEWS[active].st.focus(), fk = fo ? fo.k * (1 - Math.min(1, Math.abs(prog - active) * 4)) : 0;
-    if (fk > 0) { const tn = 2 * Math.tan(camera.fov * Math.PI / 360), far = Math.max(fo.w / (tn * camera.aspect * (wide ? .6 : 1)), fo.h / (tn * (wide ? .92 : .56))); cp.lerp(c4.copy(fo.dir).multiplyScalar(far).add(fo.at), fk); ct.lerp(fo.at, fk); }
+    if (fk > 0) { const tn = 2 * Math.tan(camera.fov * Math.PI / 360), far = Math.max(fo.w / (tn * camera.aspect * (wide ? room : 1)), fo.h / (tn * (wide ? .92 : .56))); cp.lerp(c4.copy(fo.dir).multiplyScalar(far).add(fo.at), fk); ct.lerp(fo.at, fk); }
     cp.x += look.x * 1.6 * (1 - fk * .8); cp.y += look.y * -.9 + hop * 9 + lift; cp.z += hop * 16; ct.y += lift;
     shake = Math.max(0, shake - raw * 2.4); if (!CALM && shake) { const q = shake * shake * .35; cp.x += rnd(-q, q); cp.y += rnd(-q, q); }
     const th = mix(ang(i), ang(i + 1), k);
@@ -191,6 +195,9 @@
   }
   renderer.compile(scene, camera);                         // build every shader up front so the first flight doesn't stutter
   document.fonts && document.fonts.ready.then(size);
+  // the browser's own jump to #bkey etc. gets cut off while the scenes load
+  const hop0 = () => { const to = secs.find(s => '#' + s.id === location.hash); if (to && scrollY < to.offsetTop / 2) { scrollTo({ top: to.offsetTop, behavior: 'instant' }); prog = progress(); } };
+  document.readyState === 'complete' ? hop0() : addEventListener('load', () => setTimeout(hop0));
   renderer.setAnimationLoop(frame);
   window.advance = (n, step = 1 / 60) => { for (let i = 0; i < n; i++) frame(0, step); };
 }
