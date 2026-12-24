@@ -67,6 +67,7 @@
   }
 
   const ball = V3(4, 0, 3), last = V3(4, 0, 3);
+  let typed = '', typedAt = 0, typeTimer;
   let wipe = -1, wipeX = 0, wipeZ = 0, target = null, idle = 99, dirty = true, ballMesh, uni, now = '';
   const startWipe = () => { wipe = 0; wipeX = ball.x; wipeZ = ball.z; pathAt = 0; };
   const show = (kind, v) => { if (now === kind + v) return; now = kind + v; kind === 'text' ? setText(v) : setPattern(v); idle = 99; target = null; startWipe(); tone(180, .5, 'sine', .1, 320); };
@@ -140,7 +141,8 @@
       ballMesh = mesh(new T.SphereGeometry(.42, 40, 28), std(0xffffff, { metalness: 1, roughness: .06, envMapIntensity: 1.2 }), g, [0, 0, 0], false, false);
       floor(g, -2.42, .24, 0x5a1000);
 
-      setText('JETT'); now = 'textJETT'; cur.set(goal);
+      if (!CALM) { setPattern('wave'); cur.set(goal); }
+      setText('JETT'); now = 'textJETT'; if (CALM) cur.set(goal); else startWipe();
       for (let k = 0; k < cur.length; k++) flush(k);
       let timer;
       $('#write').oninput = e => { clearTimeout(timer); timer = setTimeout(() => show('text', e.target.value.trim() || 'JETT'), 220); };
@@ -150,9 +152,14 @@
     word: () => $('#write').value.trim() || 'JETT',
     move(ray) {
       const p = hitPlane(ray, this.group, V3(0, 1, 0), 0);
-      if (p && Math.abs(p.x) < 8.6 && Math.abs(p.z) < 5.6) { target = V3(clamp(p.x, -7.4, 7.4), 0, clamp(p.z, -4.4, 4.4)); idle = 0; }
+      if (p && Math.abs(p.x) < 8.6 && Math.abs(p.z) < 5.6) { target = V3(clamp(p.x, -7.4, 7.4), 0, clamp(p.z, -4.4, 4.4)); idle = 0; return true; }
     },
     down(ray) { this.move(ray); },
+    key(e) {                                               // typing anywhere on the page writes in the sand
+      if (performance.now() - typedAt > 2600) typed = '';
+      if (e.key === 'Backspace') typed = typed.slice(0, -1); else if (e.key.length === 1 && (FONT[e.key.toUpperCase()] || (e.key === ' ' && typed))) typed = (typed + e.key).slice(-10); else return false;
+      typedAt = performance.now(); $('#write').value = typed; clearTimeout(typeTimer); typeTimer = setTimeout(() => show('text', typed.trim() || 'JETT'), 200); return true;
+    },
     update(dt, t, cam) {
       idle += dt;
       last.copy(ball);

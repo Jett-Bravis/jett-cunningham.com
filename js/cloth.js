@@ -3,7 +3,7 @@
   const NX = 38, NY = 30, W = 10, H = 7.6, TOP = 8.9, MAX = 900;
   const COLS = [['Violet', '#5a1fb8'], ['Black', '#17141c'], ['Teal', '#0a7f86'], ['Red', '#c4122f']];
   const pos = new Float32Array(NX * NY * 3), old = new Float32Array(NX * NY * 3), pin = new Map(), links = [];
-  let geo, mat, gems, spots = [], grab = -1, plane = 0, ptr = V3(0, 0, 99), wind = 0, chime = 0;
+  let geo, mat, gems, flares, top = [], spots = [], grab = -1, plane = 0, ptr = V3(0, 0, 99), wind = 0, chime = 0;
   const id = (i, j) => j * NX + i;
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     const k = id(i, j) * 3; pos[k] = (i / (NX - 1) - .5) * W; pos[k + 1] = TOP - j / (NY - 1) * H; pos[k + 2] = Math.sin(i * .55) * .3;
@@ -48,6 +48,8 @@
       gems = new T.InstancedMesh(new T.CylinderGeometry(.5, 1, .55, 8), new T.MeshStandardMaterial({ metalness: 1, roughness: .06, flatShading: true, envMapIntensity: 1.7 }), MAX);
       gems.frustumCulled = false; g.add(gems);
       for (let i = 0; i < MAX; i++) gems.setColorAt(i, c.set(0xffffff));
+      const star = canvasTex(128, 128, x => { x.translate(64, 64); const r = x.createRadialGradient(0, 0, 0, 0, 0, 26); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(-64, -64, 128, 128); x.fillStyle = '#fff'; for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 2); x.beginPath(); x.moveTo(-3.2, 0); x.lineTo(0, -62); x.lineTo(3.2, 0); x.fill(); } });
+      flares = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: star, transparent: true, depthWrite: false, fog: false }), 46); flares.frustumCulled = false; g.add(flares);
       const steel = std(0xffffff, { metalness: .8, roughness: .2, envMapIntensity: 1 });
       const rail = mesh(new T.CylinderGeometry(.1, .1, W + 1.6, 16), steel, g, [0, TOP + .28, 0]); rail.rotation.z = Math.PI / 2;
       for (const x of [-1, 1]) { mesh(new T.CylinderGeometry(.1, .1, TOP + .3, 16), steel, g, [x * (W / 2 + .7), TOP / 2 + .14, 0]); mesh(new T.CylinderGeometry(.9, .95, .14, 40), steel, g, [x * (W / 2 + .7), .07, 0]); mesh(new T.SphereGeometry(.2, 20, 14), steel, g, [x * (W / 2 + .8), TOP + .28, 0]); }
@@ -70,16 +72,20 @@
       const h = Math.min(dt, 1 / 30) / 2; step(h, t); step(h, t + h);
       const A = geo.attributes.position; A.array.set(pos); A.needsUpdate = true; geo.computeVertexNormals();
       const Nn = geo.attributes.normal.array;
-      gems.count = Math.min(spots.length, MAX);
+      gems.count = Math.min(spots.length, MAX); top.length = 0;
       for (let g = 0; g < gems.count; g++) {
         const [u, v, sz] = spots[g], fx = u * (NX - 1), fy = v * (NY - 1), i = Math.min(NX - 2, fx | 0), j = Math.min(NY - 2, fy | 0), a = fx - i, b = fy - j;
         const k = [id(i, j) * 3, id(i + 1, j) * 3, id(i, j + 1) * 3, id(i + 1, j + 1) * 3], w = [(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b];
         p.set(0, 0, 0); n.set(0, 0, 0);
         for (let m = 0; m < 4; m++) { p.x += pos[k[m]] * w[m]; p.y += pos[k[m] + 1] * w[m]; p.z += pos[k[m] + 2] * w[m]; n.x += Nn[k[m]] * w[m]; n.y += Nn[k[m] + 1] * w[m]; n.z += Nn[k[m] + 2] * w[m]; }
-        n.normalize(); p.addScaledVector(n, .03); q.setFromUnitVectors(Z, n); s.setScalar(sz * .092); M.compose(p, q, s); gems.setMatrixAt(g, M);
+        n.normalize(); p.addScaledVector(n, .03); q.setFromUnitVectors(Z, n); s.setScalar(sz * .08); M.compose(p, q, s); gems.setMatrixAt(g, M);
         const tw = Math.pow(Math.max(0, n.dot(LD) + Math.sin(g * 12.9 + n.x * 20) * .12), 22) * 5, hue = g * 1.7 + n.x * 9 + n.y * 6;
         c.setRGB(1.15 + .35 * Math.sin(hue) + tw, 1.15 + .35 * Math.sin(hue + 2.1) + tw, 1.3 + .3 * Math.sin(hue + 4.2) + tw); gems.setColorAt(g, c);
+        const fl = Math.pow(Math.max(0, n.dot(LD) + Math.sin(g * 78.2 + n.x * 60 + n.y * 40) * .09), 40); if (fl > .75) top.push([fl, p.x, p.y, p.z + .12, g]);
       }
+      top.sort((a, b) => b[0] - a[0]); flares.count = Math.min(46, top.length);
+      for (let i = 0; i < flares.count; i++) { const f = top[i], z = Math.min(1.5, f[0] * .32) * (.75 + .25 * Math.sin(t * 7 + f[4])); M.compose(p.set(f[1], f[2], f[3]), q.setFromAxisAngle(n.set(0, 0, 1), f[4]), s.setScalar(z)); flares.setMatrixAt(i, M); }
+      flares.instanceMatrix.needsUpdate = true;
       gems.instanceMatrix.needsUpdate = gems.instanceColor.needsUpdate = true;
     },
   });

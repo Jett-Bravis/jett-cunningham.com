@@ -75,6 +75,7 @@
     down() { hold(); }, up() { release(); }, leave() { release(); },
     verbAt: () => state === 'idle' ? 'Hold' : state === 'fuel' ? 'Let go' : 'Flying',
     lift: () => alt, space: () => clamp((alt - 8) / 24),
+    mood() { return { k: this.space(), color: '#0a0620', dim: 0 }; },
     update(dt, t) {
       refresh += dt; flash -= dt;
       if (state === 'fuel') { fuel = Math.min(1, fuel + dt * .5); if (Math.random() < .5) puff(3.6, .5, 0, .45); if (Math.random() < .15) tone(90 + fuel * 220, .1, 'triangle', .06); }

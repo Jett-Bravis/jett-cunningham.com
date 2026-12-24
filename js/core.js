@@ -10,6 +10,14 @@ const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const COARSE = matchMedia('(pointer:coarse)').matches;
 const RING = 60;                       // stations sit on a circle, so the last flight lands back at the start
 
+// Two shared lights that scenes borrow. Keeping the count fixed avoids shader recompiles mid-flight.
+const LAMPS = [0, 1].map(() => new T.PointLight(0xffffff, 0, 24, 1.7)), _lp = new T.Vector3();
+function lamp(i, group, x, y, z, color, power) {
+  group.updateWorldMatrix(true, false);
+  LAMPS[i].position.copy(_lp.set(x, y, z).applyMatrix4(group.matrixWorld)); LAMPS[i].color.set(color); LAMPS[i].intensity = power;
+}
+let shake = 0;                         // scenes add to this; the camera eases it away
+
 const STAGES = {};
 function stage(id, def) {
   def.group = new T.Group();

@@ -7,8 +7,9 @@
     const h = V3((i % NX - NX / 2 + .5) * S, ((i / NX | 0) + .5) * S, WALL);
     return { h, p: h.clone(), v: V3(), q: new T.Euler(), w: V3(), up: true, lit: 0 };
   });
-  let inst, disc, lamp, halo, glowMats = [], ribbon, legs = null, legT = 0, back = false, trail = [], spin = 0, rebuild = 0, color = new T.Color(COLS[0][1]);
+  let inst, disc, twin, sparks, halo, glowMats = [], ribbon, legs = null, legT = 0, back = false, trail = [], spin = 0, rebuild = 0, color = new T.Color(COLS[0][1]);
   const M = new T.Object3D(), c = new T.Color(), base = new T.Color(0x24475a);
+  const SP = Array.from({ length: 90 }, () => ({ p: V3(0, -9, 0), v: V3(0, 0, 1), a: 9 })); let spI = 0;
   const count = () => { $('#tiles').textContent = `${tiles.filter(t => t.up).length} tiles standing`; };
 
   function smash(at, dir) {
@@ -22,7 +23,7 @@
         t.w.set(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8)); t.lit = 1;
       } else if (d < 5) t.lit = Math.max(t.lit, 1 - d / 5);
     }
-    if (n) { noise(.35, 3200, .25); tone(190, .25, 'triangle', .2, 60); }
+    if (n) { shake = Math.min(1, shake + .3 + n * .03); for (let k = 0; k < 30; k++) { const q = SP[spI++ % SP.length]; q.p.copy(at); q.v.set(rnd(-1, 1), rnd(-.6, 1), rnd(.1, 1)).normalize().multiplyScalar(rnd(5, 17)); q.a = 0; } noise(.35, 3200, .25); tone(190, .25, 'triangle', .2, 60); }
     count();
   }
   function plan(target) {
@@ -57,16 +58,17 @@
       disc = new T.Group(); g.add(disc);
       const black = std(0x11161b, { roughness: .35, metalness: .4, envMapIntensity: .8 });
       const lit = () => { const m = new T.MeshBasicMaterial({ color }); glowMats.push(m); return m; };
-      ring(.82, 1.5, .2, black, disc);
-      ring(1.5, 1.68, .07, lit(), disc);
-      for (const z of [-.13, .13]) {
-        ring(1.2, 1.25, .01, lit(), disc, z);
-        for (let k = 0; k < 3; k++) ring(.92, 1.02, .02, lit(), disc, z, k * 2.094 + .25, k * 2.094 + 1.8);
-        for (let k = 0; k < 6; k++) { const b = mesh(new T.BoxGeometry(.02, .22, .02), std(0x2d3942), disc, [0, 0, z], false, false); const a = k * 1.047; b.position.x = Math.cos(a) * 1.37; b.position.y = Math.sin(a) * 1.37; b.rotation.z = a - Math.PI / 2; }
+      ring(.9, 1.56, .24, black, disc);
+      ring(1.56, 1.7, .1, lit(), disc);
+      for (const z of [-.125, .125]) {
+        ring(1.06, 1.125, .02, lit(), disc, z, 1.35, 1.35 + Math.PI * 2 - .3);
+        const seam = std(0x05070a);
+        ring(1.33, 1.337, .012, seam, disc, z, .3, 2.6); ring(1.33, 1.337, .012, seam, disc, z, 3.5, 5.8);
+        for (const a of [.1, 3.3]) { const l = mesh(new T.BoxGeometry(.2, .01, .012), seam, disc, [Math.cos(a) * 1.44, Math.sin(a) * 1.44, z * 1.12], false, false); l.rotation.z = a; }
       }
       const tx = canvasTex(256, 256, (x) => { const r = x.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(255,255,255,.0)'); r.addColorStop(.36, 'rgba(255,255,255,.05)'); r.addColorStop(.53, 'rgba(255,255,255,.6)'); r.addColorStop(.7, 'rgba(255,255,255,.14)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 256, 256); });
       halo = mesh(new T.PlaneGeometry(6.3, 6.3), new T.MeshBasicMaterial({ map: tx, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }), disc, [0, 0, 0], false, false);
-      lamp = new T.PointLight(color, 90, 22, 1.7); disc.add(lamp);
+      
 
       const rg = new T.BufferGeometry(), n = 36, idx = [];
       rg.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3));
@@ -78,9 +80,14 @@
 
       // dark floor that picks up the disc's light
       const fade = canvasTex(256, 256, x => { const r = x.createRadialGradient(128, 128, 30, 128, 128, 126); r.addColorStop(0, '#fff'); r.addColorStop(1, '#000'); x.fillStyle = r; x.fillRect(0, 0, 256, 256); });
-      const f = mesh(new T.PlaneGeometry(70, 60), std(0x0b1a24, { roughness: .32, metalness: .2, envMapIntensity: 0, alphaMap: fade, transparent: true, depthWrite: false }), g, [0, 0, 0], false, true);
+      const f = mesh(new T.PlaneGeometry(70, 60), std(0x0b1a24, { roughness: .32, metalness: .2, envMapIntensity: 0, alphaMap: fade, transparent: true, opacity: .86, depthWrite: false }), g, [0, 0, 0], false, true);
       f.rotation.x = -Math.PI / 2;
-      swatches('#disc-cols', COLS, v => { color.set(v); glowMats.forEach(m => m.color.copy(color)); halo.material.color.copy(color); lamp.color.copy(color); });
+      // reflection: the same tiles and disc again, upside down under a see-through floor
+      const under = new T.Group(); under.scale.y = -1; g.add(under);
+      const mir = new T.InstancedMesh(inst.geometry, inst.material, N); mir.instanceMatrix = inst.instanceMatrix; mir.instanceColor = inst.instanceColor; mir.frustumCulled = false; under.add(mir);
+      twin = disc.clone(); under.add(twin);
+      sparks = new T.InstancedMesh(new T.BoxGeometry(.05, .05, .34), new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }), SP.length); sparks.frustumCulled = false; g.add(sparks);
+      swatches('#disc-cols', COLS, v => { color.set(v); glowMats.forEach(m => m.color.copy(color)); halo.material.color.copy(color); });
       $('#rebuild').onclick = () => { rebuild = 1; tone(200, .6, 'triangle', .12, 640); };
     },
     move(ray) { const p = hitPlane(ray, this.group, V3(0, 0, 1), -WALL); if (p) aim.copy(p); },
@@ -105,7 +112,10 @@
         pos.lerp(home, 1 - Math.exp(-8 * dt)); spin += dt * .5;
         disc.rotation.set(damp(disc.rotation.x, -.25 - aim.y * .02, 6, dt), damp(disc.rotation.y, -.45 + aim.x * .05, 6, dt), spin);
       }
-      disc.position.copy(pos);
+      disc.position.copy(pos); twin.position.copy(pos); twin.rotation.copy(disc.rotation);
+      lamp(0, this.group, pos.x, pos.y, pos.z, color, 95);
+      SP.forEach((q, i) => { q.a += dt * 1.7; q.v.y -= 14 * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < .05 && q.a < 1) { q.p.y = .05; q.v.y *= -.5; } M.position.copy(q.p); M.lookAt(V3().copy(q.p).add(q.v)); M.scale.setScalar(Math.max(.0001, 1 - q.a)); M.updateMatrix(); sparks.setMatrixAt(i, M.matrix); });
+      M.scale.setScalar(1); sparks.instanceMatrix.needsUpdate = true; sparks.material.color.copy(color).lerp(c.set(0xffffff), .5);
       trail.unshift(pos.clone()); trail.length = Math.min(trail.length, 36);
       const P = ribbon.geometry.attributes.position, C = ribbon.geometry.attributes.color;
       for (let i = 0; i < 36; i++) {

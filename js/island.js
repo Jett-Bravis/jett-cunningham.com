@@ -1,7 +1,7 @@
 // B-LINK: an island of duress poles. Pressing one sends a signal to the base station.
 {
   const R = 7.2, poles = [], signals = [], clouds = [];
-  let isl, base, beacon, dots, vel = .12, drag = null, moved = 0;
+  let isl, base, beacon, dots, vel = .12, drag = null, moved = 0, night = 0;
   const hill = (x, z) => {
     const f = smooth((R - Math.hypot(x, z)) / 2.6);
     const b = 1.5 * Math.exp(-((x + 3) ** 2 + (z + 2.6) ** 2) / 4) + 2.3 * Math.exp(-((x - 2.6) ** 2 + (z + 3) ** 2) / 5) + .8 * Math.exp(-((x - 3.6) ** 2 + (z - 2.6) ** 2) / 4);
@@ -43,17 +43,22 @@
       M.scale.setScalar(1);
       trunk.castShadow = crown.castShadow = crown.receiveShadow = true; isl.add(trunk, crown);
 
-      // poles
+      // poles, after the real ones: white column, red lettering, blue light head, red buttons
+      const white = std(0xffffff, { roughness: .4 }), red = std(0xe3202b, { roughness: .3 }), blue = std(0x1c4fc4, { roughness: .35 });
+      const post = std(0xffffff, { roughness: .4, map: canvasTex(96, 736, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#d3202b'; x.font = '800 40px "Instrument Sans",Arial'; x.textAlign = 'center'; [...'DURESS ALARM'].forEach((c, i) => x.fillText(c, w / 2, 48 + i * 33)); }) });
+      const glowTex = canvasTex(128, 128, x => { const r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); });
       PO.forEach(([x, z], i) => {
         const o = new T.Group(); o.position.set(x, hill(x, z) - .05, z); isl.add(o);
-        mesh(new T.CylinderGeometry(.09, .11, 2.1, 12), std(0xffc21a), o, [0, 1.05, 0]);
-        mesh(new T.CylinderGeometry(.24, .28, .16, 16), std(0x3a3f45), o, [0, .06, 0]);
-        const a = Math.atan2(x, z), head = new T.Group(); head.position.y = 1.35; head.rotation.y = a; o.add(head);
-        mesh(new T.BoxGeometry(.44, .56, .24), std(0xffffff), head, [0, 0, .08]);
-        const btn = mesh(new T.CylinderGeometry(.15, .15, .14, 20), std(0xe3202b, { roughness: .3 }), head, [0, 0, .24]); btn.rotation.x = Math.PI / 2;
-        const lamp = mesh(new T.SphereGeometry(.17, 16, 12), new T.MeshStandardMaterial({ color: 0x9fd4ff, emissive: 0x1a6bff, emissiveIntensity: .1, roughness: .2 }), o, [0, 2.22, 0]);
-        const wave = mesh(new T.TorusGeometry(1, .035, 8, 48), new T.MeshBasicMaterial({ color: 0xe3202b, transparent: true, opacity: 0 }), o, [0, 2.2, 0], false, false); wave.rotation.x = Math.PI / 2;
-        poles.push({ o, btn, lamp, wave, hot: 0, push: 0, i });
+        o.rotation.y = Math.atan2(x, z);
+        mesh(new T.BoxGeometry(.3, 2.3, .3), [post, post, white, white, post, post], o, [0, 1.15, 0]);
+        mesh(new T.BoxGeometry(.52, .05, .52), white, o, [0, .05, 0]);
+        mesh(new T.BoxGeometry(.36, .2, .36), blue, o, [0, 2.38, 0]);
+        const bar = new T.MeshStandardMaterial({ color: 0xe8f1ff, emissive: 0x2f7bff, emissiveIntensity: .15, roughness: .2 });
+        for (let k = 0; k < 4; k++) { const q = mesh(new T.BoxGeometry(.25, .1, .03), bar, o, [Math.sin(k * Math.PI / 2) * .19, 2.38, Math.cos(k * Math.PI / 2) * .19], false); q.rotation.y = k * Math.PI / 2; }
+        const btns = [-1, 1].map(d => { mesh(new T.BoxGeometry(.2, .26, .04), white, o, [0, .98, d * .16], false); const q = mesh(new T.CylinderGeometry(.085, .07, .12, 18), red, o, [0, .98, d * .23], false); q.rotation.x = d * Math.PI / 2; return q; });
+        const glow = mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: 0x4d8dff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false }), o, [0, 2.38, 0], false, false);
+        const wave = mesh(new T.TorusGeometry(1, .035, 8, 48), new T.MeshBasicMaterial({ color: 0x2f7bff, transparent: true, opacity: 0 }), o, [0, 2.38, 0], false, false); wave.rotation.x = Math.PI / 2;
+        poles.push({ o, btns, bar, glow, wave, hot: 0, push: 0, i });
       });
 
       // base station
@@ -77,6 +82,7 @@
       for (const p of poles) for (const h of [.6, 1.35, 2.1]) { const d = r.distanceToPoint(V3(p.o.position.x, p.o.position.y + h, p.o.position.z)); if (d < bd) { bd = d; best = p; } }
       return best;
     },
+    mood: () => ({ k: night * .92, color: '#0f1f47', dim: night * .8 }),
     verbAt(ray) { return this.pick(ray) ? 'Press' : 'Spin'; },
     down(ray, e) { drag = e.clientX; moved = 0; },
     move(ray, e) { if (drag !== null) { const d = e.clientX - drag; drag = e.clientX; moved += Math.abs(d); isl.rotation.y += d * .008; vel = d * .3; } },
@@ -96,15 +102,18 @@
         }
         if (g.t > .9 && !g.done) { g.done = true; $('#alarm').textContent = `Alarm received from pole ${g.p.i + 1}`; tone(520, .5, 'triangle', .16, 780); }
         if (g.done) alarm = 1;
-        if (g.t > 4) { signals.splice(s, 1); if (!signals.length) $('#alarm').textContent = 'All quiet'; }
+        if (g.t > 4.6) { signals.splice(s, 1); if (!signals.length) $('#alarm').textContent = 'All quiet'; }
       }
       M.scale.setScalar(1); dots.count = n; dots.instanceMatrix.needsUpdate = true;
       beacon.material.emissiveIntensity = alarm ? 1.6 + Math.sin(t * 14) * 1.4 : 0;
       beacon.scale.setScalar(alarm ? 1.5 + Math.sin(t * 14) * .25 : 1);
+      let hot = 0; night = damp(night, signals.length ? 1 : 0, signals.length ? 3.5 : 1.6, dt);
       for (const p of poles) {
-        p.push = Math.max(0, p.push - dt * 3); p.hot = Math.max(0, p.hot - dt * .27);
-        p.btn.position.z = .24 - p.push * .09;
-        p.lamp.material.emissiveIntensity = p.hot > 0 ? 1.4 + Math.sin(t * 18) * 1.2 : .1;
+        p.push = Math.max(0, p.push - dt * 3); p.hot = Math.max(0, p.hot - dt * .22);
+        p.btns.forEach((q, k) => { q.position.z = (k ? 1 : -1) * (.23 - p.push * .05); });
+        const blink = p.hot > 0 ? (Math.sin(t * 22 + p.i) > 0 ? 1 : .15) * Math.min(1, p.hot * 4) : 0;
+        p.bar.emissiveIntensity = .15 + blink * 4; p.glow.material.opacity = blink * .95; p.glow.scale.setScalar(2.6 + blink * 1.4); p.glow.rotation.y = -p.o.rotation.y - isl.rotation.y;
+        if (p.hot > hot) { hot = p.hot; lamp(1, p.o, 0, 2.7, 0, 0x3f86ff, blink * 60); }
         const w = (p.hot * 5) % 1; p.wave.scale.setScalar(.2 + (1 - w) * 2.2); p.wave.material.opacity = p.hot > .3 ? w : 0;
       }
     },

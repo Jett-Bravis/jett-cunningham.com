@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Jett Cunningham</title>
-<meta name="description" content="Jett Cunningham makes hardware, software and things that glow. Six of them are here to play with.">
+<meta name="description" content="Jett Cunningham makes hardware, software and things that glow. Seven of them are here to play with.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="canonical" href="https://jett-cunningham.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jett-cunningham.com/">
 <meta property="og:title" content="Jett Cunningham">
-<meta property="og:description" content="Hardware, software and things that glow. Six of them are here to play with.">
+<meta property="og:description" content="Hardware, software and things that glow. Seven of them are here to play with.">
 <meta property="og:image" content="https://jett-cunningham.com/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ff5b22">
@@ -25,6 +25,7 @@
   <a href="#sand">Sand desk</a>
   <a href="#disc">Identity disc</a>
   <a href="#blink">B-LINK</a>
+  <a href="#bkey">B-KEY</a>
   <a href="#spaceink">SpaceInk</a>
   <a href="#cuvoe">Cuvoe</a>
   <a href="#crystals">Crystals</a>
@@ -39,7 +40,7 @@
     <div class="stick"><div class="copy">
       <h1>Jett Cunningham</h1>
       <div>
-        <p>I make hardware, software and things that glow, in Brisbane. This is the sand desk I'm building: a steel ball, a hidden magnet, and a lot of black sand. Push the ball around, or give it something to write. Here for business? <a href="/work/">See my work</a>.</p>
+        <p>I make hardware, software and things that glow, in Brisbane. This is the sand desk I'm building: a steel ball, a hidden magnet, and a lot of black sand. Push the ball around, or just start typing and it'll write. Here for business? <a href="/work/">See my work</a>.</p>
         <div class="row">
           <input id="write" class="write" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Type a word" aria-label="Word to write in the sand">
           <button type="button" data-sand="ripple">Ripples</button>
@@ -62,8 +63,16 @@
   <section id="blink">
     <div class="stick"><div class="copy">
       <h2>B-LINK</h2>
-      <p>Long-range wireless duress alarms and sensors, made at Bravis Intelligence, where I run product and production. Someone presses a button on a pole; help knows about it straight away. Press one. Drag to spin the island.</p>
+      <p>Long-range wireless duress alarms and sensors, made at Bravis Intelligence, where I run product and production. Someone presses a button on a pole; help knows about it straight away. Press one and watch the lights. Drag to spin the island.</p>
       <div class="row"><button type="button" id="press">Press a random pole</button><output id="alarm">All quiet</output></div>
+    </div></div>
+  </section>
+
+  <section id="bkey">
+    <div class="stick"><div class="copy">
+      <h2>B-KEY</h2>
+      <p>The other product I look after at Bravis Intelligence: a smart key safe, now in multi-site trials. No shared code: everyone gets their own PIN, it snaps a photo when you open it, and every key is logged out and back in. Get a PIN and try it.</p>
+      <div class="row"><button type="button" id="unlock">Send me a PIN</button><output id="keys">Locked</output></div>
     </div></div>
   </section>
 
@@ -100,6 +109,7 @@
     <div class="stick"><div class="copy">
       <h2>Say hi</h2>
       <div>
+        <p id="played"></p>
         <p>If you're building something odd, or want something built, email me.</p>
         <div class="row"><a class="btn solid" href="mailto:jett@cuvoe.com">jett@cuvoe.com</a><button type="button" id="copy">Copy address</button><a class="btn" href="/work/">My work</a><a class="btn" href="#sand">Go round again</a></div>
       </div>
@@ -113,6 +123,7 @@
 <script src="js/sand.js"></script>
 <script src="js/disc.js"></script>
 <script src="js/island.js"></script>
+<script src="js/safe.js"></script>
 <script src="js/rocket.js"></script>
 <script src="js/inbox.js"></script>
 <script src="js/cloth.js"></script>
